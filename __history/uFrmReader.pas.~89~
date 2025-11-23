@@ -16,11 +16,10 @@ type
     btnOrdenar2: TButton;
     procedure btnAbrirArquivoClick(Sender: TObject);
   private
-    function GetLinhasCSV(NomeArquivo: String): TStringList;
-    procedure PreencheStringGrid(Registros: TStringList);
-    procedure HabilitaBotoes(Colunas: TArray<String>);
-  public
-    { Public declarations }
+    function GetCSVRows(FileName: String): TStringList;
+    procedure FillStringGrid(Rows: TStringList);
+    procedure DisplaySortButtons(Cols: TArray<String>);
+    procedure SortGridByColumn(Grid: TStringGrid; ColIndex: Integer);
   end;
 
 var
@@ -32,69 +31,89 @@ implementation
 
 procedure TfrmReader.btnAbrirArquivoClick(Sender: TObject);
 var
-  Registros: TStringList;
+  Rows: TStringList;
 begin
   // Se o usuário selecionou algum arquivo...
   if odCSV.Execute() then begin
     // Extrai as linhas do CSV
-    Registros := GetLinhasCSV(odCSV.FileName);
+    Rows := GetCSVRows(odCSV.FileName);
     try
       // Preenche o TStringGrid
-      PreencheStringGrid(Registros);
+      FillStringGrid(Rows);
     finally
-      Registros.Free;
+      Rows.Free;
     end;
   end;
 end;
 
-procedure TfrmReader.PreencheStringGrid(Registros: TStringList);
+procedure TfrmReader.FillStringGrid(Rows: TStringList);
 var
-  Colunas: TArray<String>;
+  Cols: TArray<String>;
   i, j: Integer;
 begin
   // Verifica se o CSV tem alguma linha além do cabeçalho
-  if Registros.Count > 1 then
+  if Rows.Count > 1 then
   begin
     // Extrai os nomes das colunas
-    Colunas := Registros[0].Split([',']);
+    Cols := Rows[0].Split([',']);
+    // Habilita os botões de ordenação
+    DisplaySortButtons(Cols);
 
     // Define o nº de linhas e colunas do TStringGrid
-    StringGrid1.ColCount := Length(Colunas);
-    StringGrid1.RowCount := Registros.Count;
+    StringGrid1.ColCount := Length(Cols);
+    StringGrid1.RowCount := Rows.Count;
 
     // Percorre as colunas do cabeçalho pra preencher os nomes
-    for i := 0 to (Length(Colunas) - 1) do begin
-      StringGrid1.Cells[i, 0] := Colunas[i];
+    for i := 0 to (Length(Cols) - 1) do begin
+      StringGrid1.Cells[i, 0] := Cols[i];
     end;
 
     // Percorre cada linha
-    for j := 0 to (Registros.Count - 1) do begin
+    for j := 0 to (Rows.Count - 1) do begin
       // Separa as colunas
-      Colunas := Registros[j].Split([',']);
+      Cols := Rows[j].Split([',']);
 
       // Percorre cada coluna da linha
-      for i := 0 to High(Colunas) do begin
+      for i := 0 to High(Cols) do begin
         // Adiciona ao TStringGrid
-        StringGrid1.Cells[i, j] := Colunas[i];
+        StringGrid1.Cells[i, j] := Cols[i];
       end;
     end;
-
-    HabilitaBotoes(Colunas);
   end else begin
     ShowMessage('O arquivo não possui conteúdo.');
     Exit;
   end;
 end;
 
-procedure TfrmReader.HabilitaBotoes(Colunas: TArray<String>);
+procedure TfrmReader.SortGridByColumn(Grid: TStringGrid; ColIndex: Integer);
 var
-  Coluna1: String;
-  Coluna2: String;
+  i, j: Integer;
+  aux: String;
 begin
-  //
+  for i := 1 to Grid.RowCount - 2 do begin
+    for j := i + 1 to Grid.RowCount - 1 do
+      if Grid.Cells[ColIndex, i] > Grid.Cells[ColIndex, j] then
+      begin
+        var k: Integer;
+        for k := 0 to Grid.ColCount - 1 do
+        begin
+          aux := Grid.Cells[k, i];
+          Grid.Cells[k, i] := Grid.Cells[k, j];
+          Grid.Cells[k, j] := aux;
+        end;
+      end;
+  end;
 end;
 
-function TfrmReader.GetLinhasCSV(NomeArquivo: String): TStringList;
+procedure TfrmReader.DisplaySortButtons(Cols: TArray<String>);
+begin
+  btnOrdenar1.Caption := 'Ordenar por ' + Cols[0];
+  btnOrdenar2.Caption := 'Ordenar por ' + Cols[1];
+  btnOrdenar1.Visible := True;
+  btnOrdenar2.Visible := True;
+end;
+
+function TfrmReader.GetCSVRows(FileName: String): TStringList;
 var
   Arquivo: TextFile;
   Linha: String;
@@ -102,7 +121,7 @@ begin
   // Cria um TStringList
   Result := TStringList.Create;
   // Aponta pro arquivo selecionado
-  AssignFile(Arquivo, NomeArquivo);
+  AssignFile(Arquivo, FileName);
   try
     // Abre o arquivo pra leitura
     Reset(Arquivo);

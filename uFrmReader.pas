@@ -15,12 +15,13 @@ type
     btnOrdenar1: TButton;
     btnOrdenar2: TButton;
     procedure btnAbrirArquivoClick(Sender: TObject);
+    procedure btnOrdenar1Click(Sender: TObject);
+    procedure btnOrdenar2Click(Sender: TObject);
   private
-    function GetLinhasCSV(NomeArquivo: String): TStringList;
-    procedure PreencheStringGrid(Linhas: TStringList);
-    procedure HabilitaBotoes(Colunas: TArray<String>);
-  public
-    { Public declarations }
+    function GetCSVRows(FileName: String): TStringList;
+    procedure FillStringGrid(Rows: TStringList);
+    procedure DisplaySortButtons(Cols: TArray<String>);
+    procedure SortGridByColumn(Grid: TStringGrid; ColIndex: Integer);
   end;
 
 var
@@ -32,51 +33,52 @@ implementation
 
 procedure TfrmReader.btnAbrirArquivoClick(Sender: TObject);
 var
-  Linhas: TStringList;
+  Rows: TStringList;
 begin
   // Se o usuário selecionou algum arquivo...
   if odCSV.Execute() then begin
     // Extrai as linhas do CSV
-    Linhas := GetLinhasCSV(odCSV.FileName);
+    Rows := GetCSVRows(odCSV.FileName);
     try
       // Preenche o TStringGrid
-      PreencheStringGrid(Linhas);
+      FillStringGrid(Rows);
     finally
-      Linhas.Free;
+      Rows.Free;
     end;
   end;
 end;
 
-procedure TfrmReader.PreencheStringGrid(Linhas: TStringList);
+procedure TfrmReader.FillStringGrid(Rows: TStringList);
 var
-  Colunas: TArray<String>;
+  Cols: TArray<String>;
   i, j: Integer;
 begin
   // Verifica se o CSV tem alguma linha além do cabeçalho
-  if Linhas.Count > 1 then
+  if Rows.Count > 1 then
   begin
     // Extrai os nomes das colunas
-    Colunas := Linhas[0].Split([',']);
-    HabilitaBotoes(Colunas);
+    Cols := Rows[0].Split([',']);
+    // Habilita os botões de ordenação
+    DisplaySortButtons(Cols);
 
     // Define o nº de linhas e colunas do TStringGrid
-    StringGrid1.ColCount := Length(Colunas);
-    StringGrid1.RowCount := Linhas.Count;
+    StringGrid1.ColCount := Length(Cols);
+    StringGrid1.RowCount := Rows.Count;
 
     // Percorre as colunas do cabeçalho pra preencher os nomes
-    for i := 0 to (Length(Colunas) - 1) do begin
-      StringGrid1.Cells[i, 0] := Colunas[i];
+    for i := 0 to (Length(Cols) - 1) do begin
+      StringGrid1.Cells[i, 0] := Cols[i];
     end;
 
     // Percorre cada linha
-    for j := 0 to (Linhas.Count - 1) do begin
+    for j := 0 to (Rows.Count - 1) do begin
       // Separa as colunas
-      Colunas := Linhas[j].Split([',']);
+      Cols := Rows[j].Split([',']);
 
       // Percorre cada coluna da linha
-      for i := 0 to High(Colunas) do begin
+      for i := 0 to High(Cols) do begin
         // Adiciona ao TStringGrid
-        StringGrid1.Cells[i, j] := Colunas[i];
+        StringGrid1.Cells[i, j] := Cols[i];
       end;
     end;
   end else begin
@@ -85,15 +87,49 @@ begin
   end;
 end;
 
-procedure TfrmReader.HabilitaBotoes(Colunas: TArray<String>);
+procedure TfrmReader.SortGridByColumn(Grid: TStringGrid; ColIndex: Integer);
+var
+  i, j, k: Integer;
+  aux: String;
 begin
-  btnOrdenar1.Caption := 'Ordenar por ' + Colunas[0];
-  btnOrdenar2.Caption := 'Ordenar por ' + Colunas[1];
+  // Começa percorrendo uma linha
+  for i := 1 to Grid.RowCount - 2 do begin
+    // Ao mesmo tempo, percorre a linha seguinte
+    for j := i + 1 to Grid.RowCount - 1 do
+      // Se a primeira for maior do que a segunda...
+      if Grid.Cells[ColIndex, i] > Grid.Cells[ColIndex, j] then
+      begin
+        // Percorre cada célula
+        for k := 0 to Grid.ColCount - 1 do
+        begin
+          // Troca as duas linhas de lugar
+          aux := Grid.Cells[k, i];
+          Grid.Cells[k, i] := Grid.Cells[k, j];
+          Grid.Cells[k, j] := aux;
+        end;
+      end;
+  end;
+end;
+
+procedure TfrmReader.btnOrdenar1Click(Sender: TObject);
+begin
+  SortGridByColumn(StringGrid1, 0);
+end;
+
+procedure TfrmReader.btnOrdenar2Click(Sender: TObject);
+begin
+  SortGridByColumn(StringGrid1, 1);
+end;
+
+procedure TfrmReader.DisplaySortButtons(Cols: TArray<String>);
+begin
+  btnOrdenar1.Caption := 'Ordenar por ' + Cols[0];
+  btnOrdenar2.Caption := 'Ordenar por ' + Cols[1];
   btnOrdenar1.Visible := True;
   btnOrdenar2.Visible := True;
 end;
 
-function TfrmReader.GetLinhasCSV(NomeArquivo: String): TStringList;
+function TfrmReader.GetCSVRows(FileName: String): TStringList;
 var
   Arquivo: TextFile;
   Linha: String;
@@ -101,7 +137,7 @@ begin
   // Cria um TStringList
   Result := TStringList.Create;
   // Aponta pro arquivo selecionado
-  AssignFile(Arquivo, NomeArquivo);
+  AssignFile(Arquivo, FileName);
   try
     // Abre o arquivo pra leitura
     Reset(Arquivo);

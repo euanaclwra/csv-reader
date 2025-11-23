@@ -56,6 +56,7 @@ object frmReader: TfrmReader
     Caption = 'Ordenar por'
     TabOrder = 2
     Visible = False
+    OnClick = btnOrdenar1Click
   end
   object btnOrdenar2: TButton
     Left = 283
@@ -65,6 +66,7 @@ object frmReader: TfrmReader
     Caption = 'Ordenar por'
     TabOrder = 3
     Visible = False
+    OnClick = btnOrdenar2Click
   end
   object odCSV: TOpenDialog
     Filter = 'CSV Files|*.csv'
