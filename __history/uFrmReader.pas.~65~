@@ -16,6 +16,7 @@ type
   private
     function GetLinhasCSV(NomeArquivo: String): TStringList;
     procedure PreencheStringGrid(Registros: TStringList);
+    procedure HabilitaBotoes(Colunas: TArray<String>);
   public
     { Public declarations }
   end;
@@ -49,8 +50,8 @@ var
   Colunas: TArray<String>;
   i, j: Integer;
 begin
-  // Verifica se o CSV tem alguma linha
-  if Registros.Count > 2 then
+  // Verifica se o CSV tem alguma linha além do cabeçalho
+  if Registros.Count > 1 then
   begin
     // Extrai os nomes das colunas
     Colunas := Registros[0].Split([',']);
@@ -75,10 +76,17 @@ begin
         StringGrid1.Cells[i, j] := Colunas[i];
       end;
     end;
+
+    HabilitaBotoes(Colunas);
   end else begin
     ShowMessage('O arquivo não possui conteúdo.');
     Exit;
   end;
+end;
+
+procedure TfrmReader.HabilitaBotoes(Colunas: TArray<String>);
+begin
+  //
 end;
 
 function TfrmReader.GetLinhasCSV(NomeArquivo: String): TStringList;

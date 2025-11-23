@@ -48,10 +48,28 @@ object frmReader: TfrmReader
     ExplicitTop = 120
     ExplicitHeight = 321
   end
+  object btnOrdenar1: TButton
+    Left = 127
+    Top = 58
+    Width = 150
+    Height = 31
+    Caption = 'Ordenar por'
+    TabOrder = 2
+    Visible = False
+  end
+  object btnOrdenar2: TButton
+    Left = 283
+    Top = 58
+    Width = 150
+    Height = 31
+    Caption = 'Ordenar por'
+    TabOrder = 3
+    Visible = False
+  end
   object odCSV: TOpenDialog
     Filter = 'CSV Files|*.csv'
     Title = 'Selecione um Arquivo'
-    Left = 136
-    Top = 56
+    Left = 544
+    Top = 32
   end
 end

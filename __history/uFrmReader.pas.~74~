@@ -12,10 +12,13 @@ type
     odCSV: TOpenDialog;
     btnAbrirArquivo: TButton;
     StringGrid1: TStringGrid;
+    btnOrdenar1: TButton;
+    btnOrdenar2: TButton;
     procedure btnAbrirArquivoClick(Sender: TObject);
   private
     function GetLinhasCSV(NomeArquivo: String): TStringList;
-    procedure PreencheStringGrid(Registros: TStringList);
+    procedure PreencheStringGrid(Linhas: TStringList);
+    procedure HabilitaBotoes(Colunas: TArray<String>);
   public
     { Public declarations }
   end;
@@ -29,35 +32,36 @@ implementation
 
 procedure TfrmReader.btnAbrirArquivoClick(Sender: TObject);
 var
-  Registros: TStringList;
+  Linhas: TStringList;
 begin
   // Se o usuário selecionou algum arquivo...
   if odCSV.Execute() then begin
     // Extrai as linhas do CSV
-    Registros := GetLinhasCSV(odCSV.FileName);
+    Linhas := GetLinhasCSV(odCSV.FileName);
     try
       // Preenche o TStringGrid
-      PreencheStringGrid(Registros);
+      PreencheStringGrid(Linhas);
     finally
-      Registros.Free;
+      Linhas.Free;
     end;
   end;
 end;
 
-procedure TfrmReader.PreencheStringGrid(Registros: TStringList);
+procedure TfrmReader.PreencheStringGrid(Linhas: TStringList);
 var
   Colunas: TArray<String>;
   i, j: Integer;
 begin
   // Verifica se o CSV tem alguma linha além do cabeçalho
-  if Registros.Count > 2 then
+  if Linhas.Count > 1 then
   begin
     // Extrai os nomes das colunas
-    Colunas := Registros[0].Split([',']);
+    Colunas := Linhas[0].Split([',']);
+    HabilitaBotoes(Colunas);
 
     // Define o nº de linhas e colunas do TStringGrid
     StringGrid1.ColCount := Length(Colunas);
-    StringGrid1.RowCount := Registros.Count;
+    StringGrid1.RowCount := Linhas.Count;
 
     // Percorre as colunas do cabeçalho pra preencher os nomes
     for i := 0 to (Length(Colunas) - 1) do begin
@@ -65,9 +69,9 @@ begin
     end;
 
     // Percorre cada linha
-    for j := 0 to (Registros.Count - 1) do begin
+    for j := 0 to (Linhas.Count - 1) do begin
       // Separa as colunas
-      Colunas := Registros[j].Split([',']);
+      Colunas := Linhas[j].Split([',']);
 
       // Percorre cada coluna da linha
       for i := 0 to High(Colunas) do begin
@@ -79,6 +83,12 @@ begin
     ShowMessage('O arquivo não possui conteúdo.');
     Exit;
   end;
+end;
+
+procedure TfrmReader.HabilitaBotoes(Colunas: TArray<String>);
+begin
+  btnOrdenar1.Caption := 'Ordenar por ' + Colunas[0];
+  btnOrdenar1.Visible := True;
 end;
 
 function TfrmReader.GetLinhasCSV(NomeArquivo: String): TStringList;
