@@ -1,0 +1,90 @@
+unit uFrmReader;
+
+interface
+
+uses
+  Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,
+  Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.StdCtrls, Vcl.Grids;
+
+type
+  TfrmReader = class(TForm)
+    lblTitulo: TLabel;
+    odCSV: TOpenDialog;
+    btnAbrirArquivo: TButton;
+    StringGrid1: TStringGrid;
+    procedure btnAbrirArquivoClick(Sender: TObject);
+  private
+    function GetLinhasCSV(NomeArquivo: String): TStringList;
+    procedure PreencheStringGrid(Registros: TStringList);
+  public
+    { Public declarations }
+  end;
+
+var
+  frmReader: TfrmReader;
+
+implementation
+
+{$R *.dfm}
+
+procedure TfrmReader.btnAbrirArquivoClick(Sender: TObject);
+var
+  Registros: TStringList;
+begin
+  // Se o usuário selecionou algum arquivo...
+  if odCSV.Execute() then begin
+    Registros := GetLinhasCSV(odCSV.FileName); // Extrai as linhas do CSV
+    try
+      PreencheStringGrid(Registros); // Preenche o TStringGrid
+    finally
+      Registros.Free;
+    end;
+  end;
+end;
+
+procedure TfrmReader.PreencheStringGrid(Registros: TStringList);
+var
+  Colunas: TArray<String>;
+  i, j: Integer;
+begin
+  if Registros.Count > 0 then
+  begin
+    Colunas := Registros[0].Split([',']);
+
+    StringGrid1.ColCount := Length(Colunas);
+    StringGrid1.RowCount := Registros.Count;
+
+    for i := 0 to (Length(Colunas) - 1) do begin
+      StringGrid1.Cells[i, 0] := Colunas[i];
+    end;
+
+    for j := 0 to (Registros.Count - 1) do begin
+      Colunas := Registros[j].Split([',']);
+
+      for i := 0 to High(Colunas) do begin
+        StringGrid1.Cells[i, j] := Colunas[i];
+      end;
+    end;
+  end;
+end;
+
+function TfrmReader.GetLinhasCSV(NomeArquivo: String): TStringList;
+var
+  Arquivo: TextFile;
+  Linha: String;
+begin
+  Result := TStringList.Create; // Cria um TStringList
+  AssignFile(Arquivo, NomeArquivo); // Aponta pro arquivo selecionado
+  try
+    Reset(Arquivo); // Abre o arquivo pra leitura
+
+    while not EOF(Arquivo) do begin // Percorre cada linha do CSV
+      ReadLn(Arquivo, Linha);
+      Result.Add(Linha); // Adiciona a linha ao TStringList
+    end;
+  finally
+    CloseFile(Arquivo); // Fecha o arquivo
+  end;
+end;
+
+end.
